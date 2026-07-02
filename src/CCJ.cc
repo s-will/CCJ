@@ -141,9 +141,10 @@ std::vector<RNAEntry> get_all_inputs(const std::string& fileI, const std::string
     return entries;
 }
 
-void print_results(std::string &fileO, std::string &sequence, std::string &structure, pf_t MFE, std::string &structure_pf, double EE, std::string MEA_structure, pf_t MEA, std::string centroid_structure, pf_t distance,std::vector<std::pair<std::string,double>> fatgraphs, pf_t frequency, pf_t diversity){
+void print_results(std::string &fileO, std::string &name, std::string &sequence, std::string &structure, pf_t MFE, std::string &structure_pf, double EE, std::string MEA_structure, pf_t MEA, std::string centroid_structure, pf_t distance,std::vector<std::pair<std::string,double>> fatgraphs, pf_t frequency, pf_t diversity){
     if (fileO != "") {
         std::ofstream out(fileO,std::fstream::app);
+        out << name << std::endl;
         out << sequence << std::endl;
         out << structure << " (" << MFE << ")" << std::endl;
         out << structure_pf << " (" << EE << ")" << std::endl;
@@ -155,6 +156,7 @@ void print_results(std::string &fileO, std::string &sequence, std::string &struc
         out << std::endl;
         out << "frequency of MFE structure in ensemble: " << frequency << "; ensemble diversity " << diversity << std::endl;
     } else {
+        std::cout << "\x1b[36m" << name << "\x1b[0m " << std::endl; 
         std::cout << sequence << std::endl;
         std::cout << structure << " (" << MFE << ")" << std::endl;
         std::cout << structure_pf << " (" << EE << ")" << std::endl;
@@ -254,7 +256,7 @@ int main (int argc, char *argv[])
         std::vector<std::pair<std::string,double>> fatgraphs(num_fatgraph);
         structure = ccj(current.sequence,energy,args_info.dangles_arg);
         pf_structure = ccj_pf(current.sequence,pf_energy,structure,MEA_structure,MEA,centroid_structure,distance,fatgraphs,frequency,diversity,args_info.dangles_arg,num_samples,num_fatgraph,args_info.print_samples_flag,PSplot); // I am seeing this give nan sometimes with GGGGGGAAGGGGGGGGAACCCCCCACCCCCCCC currently
-        print_results(fileO,current.sequence,structure,energy,pf_structure,pf_energy,MEA_structure,MEA,centroid_structure,distance,fatgraphs,frequency,diversity);
+        print_results(fileO,current.name,current.sequence,structure,energy,pf_structure,pf_energy,MEA_structure,MEA,centroid_structure,distance,fatgraphs,frequency,diversity);
     }
     cmdline_parser_free(&args_info);
     return 0;

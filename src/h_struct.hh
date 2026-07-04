@@ -40,17 +40,18 @@ inline void fill_structure(std::vector<int> &fres,std::string &structure) {
     if (span_a != span_b) return span_a > span_b;
     return a.i < b.i;
     };
+    
     std::sort(bands.begin(), bands.end(), by_span_descending);
 	for(cand_pos_t i = 0; i<(cand_pos_t) bands.size();++i){
-		std::vector<int> cross = {0,0,0};
+        int cross = 0;
 		for(cand_pos_t j=0; j<i;++j){
 			if(crosses(bands[i].i,bands[i].j,bands[j].i,bands[j].j)){
-				cross[bands[j].color] = 1; // Can just reassign 1 if it crosses. Better than an if else as branches can be expensive
+				cross |= (1 << bands[j].color); // We've moved this to a bitwise operation.
 			}
 		}
 		// The order here should ensure that it picks correctly. cross[color] ensures we stop at the first 0 in the cross array
 		int color = 0;
-        while (color < (int)cross.size() && cross[color]) ++color;
+        while(cross & (1 << color)) ++color;
         bands[i].color = color;
 	}
     for (cand_pos_t i = 0; i < (cand_pos_t) bands.size(); ++i) {

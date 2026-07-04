@@ -81,29 +81,27 @@ static inline bool empty_region(const std::vector<int> &up, int i, int j){
 // By having a function that deals with the fatgraph index on a per bracket type basis, it will be easier to expand this later if needed
 static inline void process_bracket(std::string &structure, std::string &fatgraph, std::string &fatgraph_full, cand_pos_t j,const std::vector<int> &fres,const  std::vector<int> &up,std::vector<int> &stack, char open, char close){
     if(structure[j] == open){
-          if(stack.empty()){
-            stack.push_back(j);
+        /**
+         * Three cases: 1) There is nothing in there yet, so it's new and should be added
+         * 2 and 3) There is something (i.e. another bracket type) between the last added bracket of this type
+         * and our current one; therefore, it's not and internal loop/stack and should be added
+         */
+        bool update = stack.empty() || !empty_region(up,stack.back(),j) ||  !empty_region(up,fres[j],fres[stack.back()]);
+        if(update){
             fatgraph_full[j] = open;
-            fatgraph+=open;
-          } else {
-              cand_pos_t pparent = stack.back();
-              if (!empty_region(up,pparent,j) || !empty_region(up,fres[j],fres[pparent])){
-                stack.push_back(j);
-                fatgraph_full[j] = open;
-                fatgraph+=open;
-              }else{
-                stack.push_back(j);
-              }
-          }
-      }
-      if(structure[j] == close){
-          cand_pos_t i = stack.back();
-          stack.pop_back();
-          if(fatgraph_full[i] == open){
-              fatgraph_full[j] = close;
-              fatgraph+=close;
-          }
-      }
+            fatgraph += open;
+        }
+        stack.push_back(j);
+    } else if(structure[j] == close){ 
+        cand_pos_t i = stack.back();
+        stack.pop_back();
+        // Fatgraph full is the n-length version which makes it easier to do checks
+        // If we have it in fatgraph full, then that means it was unique and the close should be added.
+        if(fatgraph_full[i] == open){
+            fatgraph_full[j] = close;
+            fatgraph+=close;
+        }
+    }
 }
 
 std::string generate_fatgraph(std::string &structure,const std::vector<int> &fres,const  std::vector<int> &up, const cand_pos_t n){
@@ -121,6 +119,47 @@ std::string generate_fatgraph(std::string &structure,const std::vector<int> &fre
    return fatgraph;
 }
 
+/**
+ * Write out a consistent format where parentheses come first, then square brackets, then etc.
+ * Assumes ([)] and [(]) are the same. Keeping them separate gives some level of positional information.
+ */
+std::string canonicalize_fatgraph(const std::string &fatgraph){
+    std::string canonicalized = fatgraph;
+    const std::string openers = "([{<";
+    const std::string closers = ")]}>";
+    auto opener_idx = [](char c) -> int {
+        switch(c){
+            case '(': return 0;
+            case '[': return 1;
+            case '{': return 2;
+            case '<': return 3;
+            default: return -1;
+        }
+    };
+    // Stores the remappings
+    std::unordered_map<char,char> remap;
+    int next_type = 0;
+
+    // We move through the fatgraph. We get the opening/closing type through the function. Assuming it's not a default,
+    // And that this is the first time seeing this bracket type, we set the bracket to be the next_type version of the opening/closer
+    // This way, we move through the bracket types to ensure canonicalization.
+    for(char c : fatgraph){
+        int idx = opener_idx(c);
+        if(idx >= 0 && remap.count(c) == 0){
+            remap[c] = openers[next_type];
+            remap[closers[idx]] = closers[next_type];
+            ++next_type;
+        }
+    }
+
+    // We go through the structure and swap it to the canonicalized one
+    for(char &c : canonicalized){
+        if(remap.count(c)) c = remap[c];
+    }
+
+    return canonicalized;
+}
+
 std::string W_final_pf::get_fatgraph(std::string structure){
     const cand_pos_t n = structure.length();
     std::vector<int> fres(n,-2);
@@ -128,5 +167,6 @@ std::string W_final_pf::get_fatgraph(std::string structure){
     generate_pt(structure,fres,up,n);
 
     std::string fatgraph = generate_fatgraph(structure,fres,up,n);
+    fatgraph = canonicalize_fatgraph(fatgraph);
     return fatgraph;
 }

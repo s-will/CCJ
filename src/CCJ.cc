@@ -144,7 +144,7 @@ std::vector<RNAEntry> get_all_inputs(const std::string& fileI, const std::string
 void print_results(std::string &fileO, std::string &name, std::string &sequence, std::string &structure, pf_t MFE, std::string &structure_pf, double EE, std::string MEA_structure, pf_t MEA, std::string centroid_structure, pf_t distance,std::vector<std::pair<std::string,double>> fatgraphs, pf_t frequency, pf_t diversity){
     if (fileO != "") {
         std::ofstream out(fileO,std::fstream::app);
-        out << name << std::endl;
+        // out << name << std::endl;
         out << sequence << std::endl;
         out << structure << " (" << MFE << ")" << std::endl;
         out << structure_pf << " (" << EE << ")" << std::endl;
@@ -156,7 +156,7 @@ void print_results(std::string &fileO, std::string &name, std::string &sequence,
         out << std::endl;
         out << "frequency of MFE structure in ensemble: " << frequency << "; ensemble diversity " << diversity << std::endl;
     } else {
-        std::cout << "\x1b[36m" << name << "\x1b[0m " << std::endl; 
+        // std::cout << "\x1b[36m" << name << "\x1b[0m " << std::endl; 
         std::cout << sequence << std::endl;
         std::cout << structure << " (" << MFE << ")" << std::endl;
         std::cout << structure_pf << " (" << EE << ")" << std::endl;

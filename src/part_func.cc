@@ -6,12 +6,9 @@
 
 #include <algorithm>
 #include <iostream>
-#include <math.h>
-#include <stdio.h>
+#include <cmath>
 #include <string>
 #include <cassert>
-#include <list>
-#include <set>
 
 #define debug 0
 /*
@@ -257,7 +254,7 @@ pf_t W_final_pf::ccj_pf(){
         }
     }
 	// pairing_tendency();
-	this->frequency = (pf_t)structures[MFE_structure] / num_samples;
+	this->frequency = (pf_t)structures[MFE_structure] / num_samples; 
 
 	if (PSplot) {
         create_dot_plot(seq, MFE_structure, samples, num_samples);

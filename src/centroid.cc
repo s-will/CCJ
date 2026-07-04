@@ -51,58 +51,32 @@ std::string W_final_pf::compute_centroid(pf_t &dist, pf_t &diversity){
  * This should ensure that I am always
 */
 void generate_pt(std::string &structure, std::vector<int> &fres, std::vector<int> &up, int n){
-   std::vector<int> paren;
-   std::vector<int> sb;
-   std::vector<int> cb;
-   int count = 0;
-   for(int j = 0;j<n;++j){
-      if(structure[j] == '('){
-          paren.push_back(j);
-          count = 0;
-      }
-      else if(structure[j] == '['){
-          sb.push_back(j);
-          count = 0;
-      }
-      else if(structure[j] == '{'){
-          sb.push_back(j);
-          count = 0;
-      }
-      else if(structure[j] == ')'){
-          int i = paren.back();
-          fres[i] = j;
-          fres[j] = i;
-          paren.pop_back();
-          count = 0;
-      }
-      else if(structure[j] == ']'){
-          int i = sb.back();
-          fres[i] = j;
-          fres[j] = i;
-          sb.pop_back();
-          count = 0;
-      }
-      else if(structure[j] == '}'){
-          int i = sb.back();
-          fres[i] = j;
-          fres[j] = i;
-          sb.pop_back();
-          count = 0;
-      }
-      else{
-        ++count;
-        up[j] = count;
-      }
-   }
-   if(!paren.empty() && !sb.empty()){
-       std::cerr << "Error: stacks aren't empty: " << structure << std::endl;
-       exit(0);
-   }
+    std::vector<int> paren,square,curly,angled;
+    int count = 0;
+
+    for(int j = 0;j<n;++j){
+        switch(structure[j]){
+            case '(': paren.push_back(j); count = 0; break;
+            case '[': square.push_back(j); count = 0; break;
+            case '{': curly.push_back(j); count = 0; break;
+            case '<': angled.push_back(j); count = 0; break;
+            case ')': { int i = paren.back();  paren.pop_back();  fres[i] = j; fres[j] = i; count = 0; break; }
+            case ']': { int i = square.back(); square.pop_back(); fres[i] = j; fres[j] = i; count = 0; break; }
+            case '}': { int i = curly.back();  curly.pop_back();  fres[i] = j; fres[j] = i; count = 0; break; }
+            case '>': { int i = angled.back(); angled.pop_back(); fres[i] = j; fres[j] = i; count = 0; break; }
+            default:  up[j] = ++count; break;
+        }
+    }
+    for(auto *stack : {&paren, &square, &curly, &angled}){
+        if(!stack->empty()){
+            std::cerr << "Error: unmatched brackets in: " << structure << std::endl;
+            exit(1);
+        }
+    }
 }
 // i and j are the structured part
 static inline bool empty_region(const std::vector<int> &up, int i, int j){
-    if(up[j-1]>=j-i-1) return true;
-    return false;
+    return up[j-1] >= j-i-1;
 }
 // By having a function that deals with the fatgraph index on a per bracket type basis, it will be easier to expand this later if needed
 static inline void process_bracket(std::string &structure, std::string &fatgraph, std::string &fatgraph_full, cand_pos_t j,const std::vector<int> &fres,const  std::vector<int> &up,std::vector<int> &stack, char open, char close){
@@ -142,53 +116,9 @@ std::string generate_fatgraph(std::string &structure,const std::vector<int> &fre
     process_bracket(structure,fatgraph,fatgraph_full,j,fres,up,paren,'(',')');
     process_bracket(structure,fatgraph,fatgraph_full,j,fres,up,sb,'[',']');
     process_bracket(structure,fatgraph,fatgraph_full,j,fres,up,sb,'{','}');
+    process_bracket(structure,fatgraph,fatgraph_full,j,fres,up,sb,'<','>');
    }
    return fatgraph;
-}
-
-std::string postprocess_fatgraph(std::string &structure){
-    cand_pos_t n = structure.length();
-    std::vector<int> paren;
-    std::vector<int> sb;
-    std::vector<std::pair<int,int>> pairs;
-    for(int j = 0;j<n;++j){
-        if(structure[j] == '('){
-            paren.push_back(j);
-        }
-        else if(structure[j] == '['){
-            sb.push_back(j);
-        }
-        else if(structure[j] == ')'){
-            int i = paren.back();
-            pairs.push_back(std::make_pair(i,j));
-            paren.pop_back();
-        }
-        else if(structure[j] == ']'){
-            int i = sb.back();
-            pairs.push_back(std::make_pair(i,j));
-            sb.pop_back();
-        }
-    }
-    std::sort(pairs.begin(), pairs.end(), [](const std::pair<int,int> &a, const std::pair<int,int> &b){return a.first < b.first;});
-    std::string new_structure(n,'.');
-    if(!pairs.empty()){
-        std::pair<int,int> last = pairs[0];
-        new_structure[last.first] = '(';
-        new_structure[last.second] = ')';
-        for(std::pair<int,int> pair: pairs){
-            if(!(pair.first>last.first && pair.second<last.second) && !(pair.first>last.second && pair.second>last.second)) continue;
-            new_structure[pair.first] = '(';
-            new_structure[pair.second] = ')';
-            if(!(pair.first>last.first && pair.second<last.second)) last = pair;
-        }
-        for(std::pair<cand_pos_t,cand_pos_t> pair: pairs){
-            if(new_structure[pair.first] == '.'){
-                new_structure[pair.first] = '[';
-                new_structure[pair.second] = ']';
-            }
-        }
-    }
-    return new_structure;
 }
 
 std::string W_final_pf::get_fatgraph(std::string structure){
@@ -198,6 +128,5 @@ std::string W_final_pf::get_fatgraph(std::string structure){
     generate_pt(structure,fres,up,n);
 
     std::string fatgraph = generate_fatgraph(structure,fres,up,n);
-    fatgraph = postprocess_fatgraph(fatgraph);
     return fatgraph;
 }
